@@ -1,6 +1,6 @@
 [package]
 name = "sep"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Find a query in a text (stdin) by embedding"
 repository = "https://github.com/ACatCoder-builds/sep/"

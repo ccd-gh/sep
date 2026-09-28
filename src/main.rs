@@ -1,4 +1,4 @@
-//! Program to find queries in a text by 
+//! Program to find queries in a text by
 //! embedding the query.
 //!
 //! Note that Args describes the program and not
@@ -7,27 +7,27 @@ use anyhow::Result;
 
 use regex::regex;
 
-use std::time::Instant;
 use std::io::Read;
 use std::io::stdin;
 use std::process::exit;
+use std::time::Instant;
 
+use fastembed::EmbeddingModel;
 use fastembed::TextEmbedding;
 use fastembed::TextInitOptions;
-use fastembed::EmbeddingModel;
 use fastembed::similarity::top_k;
 
-use crossterm::style::Stylize;
 use crossterm::style::StyledContent;
+use crossterm::style::Stylize;
 
 use clap::Parser;
 
 /// This runs `run` and also prints any
 /// errors that may occur.
-fn main() {    
+fn main() {
     if let Err(e) = run() {
-		println!("sep: {e}");
-		exit(1);
+        eprintln!("sep: {e}");
+        exit(1);
     }
 }
 
@@ -62,43 +62,38 @@ struct Args {
 /// Embeds and prints the result.
 fn run() -> Result<()> {
     let args = Args::parse();
-    
+
     let query = args.query;
     let mut text = Vec::new();
     stdin().read_to_end(&mut text)?;
-    let text = chunk(
-		&String::from_utf8(text)?,
-		args.punct_threshold
-    );
-    
+    let text = chunk(&String::from_utf8(text)?, args.punct_threshold);
+
     let time = Instant::now();
-    
-    let mut model = TextEmbedding::try_new(
-		TextInitOptions::new(args.model)
-    )?;
+
+    let mut model = TextEmbedding::try_new(TextInitOptions::new(args.model))?;
 
     if !args.raw {
-		println!("Currently embedding, this may take a while. :)");
+        println!("Currently embedding, this may take a while. :)");
     }
-    
+
     let text_embedding = model.embed(&text, None)?;
 
     let query_embedding = model.embed([query], None)?;
-    
+
     let query_embedding = &query_embedding[0];
-    
+
     let results = top_k(query_embedding, &text_embedding, text_embedding.len());
 
     println!("Embedded succesfully in {:?}", time.elapsed());
-    
+
     for (i, result) in results {
-		if args.raw {
-	    	println!("{}: {}%\n", text[i], result * 100.);   
-		} else {
-	   		println!("{}: {}%\n", text[i], color_percentages(result * 100.));   
-		}
+        if args.raw {
+            println!("{}: {}%\n", text[i], result * 100.);
+        } else {
+            println!("{}: {}%\n", text[i], color_percentages(result * 100.));
+        }
     }
-    
+
     Ok(())
 }
 
@@ -116,34 +111,22 @@ fn run() -> Result<()> {
 /// ```
 fn color_percentages(percentage: f32) -> StyledContent<String> {
     if percentage < 20. {
-	return percentage
-	    .to_string()
-	    .dark_red()
+        return percentage.to_string().dark_red();
     }
     if percentage < 40. {
-	return percentage
-	    .to_string()
-	    .red();
+        return percentage.to_string().red();
     }
     if percentage < 50. {
-	return percentage
-	    .to_string()
-	    .dark_yellow();
+        return percentage.to_string().dark_yellow();
     }
     if percentage < 60. {
-	return percentage
-	    .to_string()
-	    .yellow();
+        return percentage.to_string().yellow();
     }
     if percentage < 70. {
-	return percentage
-	    .to_string()
-	    .dark_green();
+        return percentage.to_string().dark_green();
     }
-    
-    percentage
-        .to_string()
-        .green()
+
+    percentage.to_string().green()
 }
 
 /// Takes an input and a punctuation threshold
@@ -180,7 +163,6 @@ fn color_percentages(percentage: f32) -> StyledContent<String> {
 /// D E F
 /// ```
 fn chunk(input: &str, punct_threshold: f64) -> Vec<String> {
-    
     let mut out = vec![];
 
     let dots = input
@@ -191,57 +173,59 @@ fn chunk(input: &str, punct_threshold: f64) -> Vec<String> {
     let pattern = regex!(r"[.?!]  |[.?!]\n|[.?!]\r\n|[.?!]\r");
 
     let sentences = pattern.split(input);
-    
+
     // Check for periods followed by 2 spaces.
     if (pattern.split(input).count() as f64 / dots as f64) < punct_threshold {
-	
-		let mut prev = vec![];
+        let mut prev = vec![];
 
-	
-		for i in sentences {
-	    
-	    	if prev.len() <= 1 {
-				prev.push(i);
-				continue;
-	    	}
+        for i in sentences {
+            if prev.len() <= 1 {
+                prev.push(i);
+                continue;
+            }
 
-	    
-	    	if prev.len() > 1 {
-				out.push(format!("{}.  {}.  {}", prev[prev.len() - 2], prev[prev.len() -1], i));
-				prev.remove(0);
-	    	}
+            if prev.len() > 1 {
+                out.push(format!(
+                    "{}.  {}.  {}",
+                    prev[prev.len() - 2],
+                    prev[prev.len() - 1],
+                    i
+                ));
+                prev.remove(0);
+            }
 
-	    	prev.push(i);
+            prev.push(i);
+        }
 
-		}
-	
-		return out;
+        return out;
     }
 
     // Check for dot followed by 1 space as fallback.
-    
+
     let pattern = regex!(r"[.?!]\s");
 
     let sentences = pattern.split(input);
 
-
-    
     let mut prev = vec![];
-    
+
     for i in sentences {
-		if prev.len() <= 1 {
-	    	prev.push(i);
-	    	continue;
-		}
-	
-		if prev.len() > 1 {
-	    	out.push(format!("{}.  {}.  {}", prev[prev.len() - 2], prev[prev.len() -1], i));
-	    	prev.remove(0);
-		}
+        if prev.len() <= 1 {
+            prev.push(i);
+            continue;
+        }
 
-		prev.push(i);
+        if prev.len() > 1 {
+            out.push(format!(
+                "{}.  {}.  {}",
+                prev[prev.len() - 2],
+                prev[prev.len() - 1],
+                i
+            ));
+            prev.remove(0);
+        }
 
+        prev.push(i);
     }
-    
+
     out
 }

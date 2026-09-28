@@ -55,3 +55,7 @@ We enforce following rules onto PRs and the project as a whole:
 - Unsafe code is banned from the project.
 - Any PRs that use AI must be labeled as using AI, both in the PRs description and through a code comment.
 - Use =TODO= instead of =FIXME=.
+
+** Changelog 
+
+0.1.1: Fixed bug: error prints to stdout, not stderr.
